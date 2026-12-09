@@ -48,6 +48,7 @@ public class SecurityConfig {
                 UsernamePasswordAuthenticationFilter.class
             )
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico", "/error").permitAll()
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/register",

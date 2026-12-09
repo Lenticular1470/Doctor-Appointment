@@ -62,6 +62,20 @@ All routes are rooted at `/api`. Except for registration, login, and the explici
 
 JSON request bodies are validated. Common client errors return a JSON object with a `message` field. Authentication tokens expire after 24 hours by default.
 
+## Deploy to Render
+
+The root `Dockerfile` builds the React frontend and Spring Boot backend into one image. Render serves the frontend and `/api` from the same web service, so no separate frontend service or browser API URL is needed.
+
+1. Push this repository to GitHub and create a Render **Blueprint** from it (or create a Docker Web Service with the repository root as its Docker context).
+2. Create a PostgreSQL database, for example in Supabase. In Render, set `DB_URL` to its JDBC URL (`jdbc:postgresql://<host>:<port>/<database>?sslmode=require` for Supabase), and set `DB_USERNAME` and `DB_PASSWORD` to the matching credentials.
+3. Set `JWT_SECRET` to a Base64 key containing at least 32 random bytes. For example, generate one locally with `openssl rand -base64 32`.
+4. Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` if you want the first administrator created automatically. Use a unique password of at least 12 characters.
+5. Deploy. The container listens on Render's `PORT` (with `10000` as a local fallback), and `/` is the health-check path. The first startup creates/updates the database tables with `DDL_AUTO=update`.
+
+The included `render.yaml` declares the Docker service and prompts for credentials and secrets without storing their values in Git. The Docker build excludes `.env` files; configure all production values in Render's environment settings. Keep `DB_URL` in JDBC form (`jdbc:postgresql://...`), not the `postgres://...` form shown by some database dashboards. For a Render-managed PostgreSQL database, use its internal host and append `?sslmode=require` only when required by that database.
+
+The free Render plan may stop the service when idle, so the first request after inactivity can take longer. A persistent database is required; the web service's local filesystem is not used for application data.
+
 ## Run locally (Windows PowerShell)
 
 ### Prerequisites
