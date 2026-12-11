@@ -101,9 +101,14 @@ public class AppointmentService {
         List<ApiDtos.AppointmentSlotView> slots = new ArrayList<>();
 
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            LocalDate slotDate = date;
             List<DoctorAvailability> windows = availabilityRepository
                     .findByDoctorProfile_IdAndDayOfWeekAndEnabledTrueOrderByStartTimeAsc(
-                            doctorProfileId, date.getDayOfWeek());
+                            doctorProfileId, slotDate.getDayOfWeek());
+            windows = windows.stream()
+                    .filter(window -> window.getAvailableDate() == null
+                            || window.getAvailableDate().equals(slotDate))
+                    .toList();
             for (DoctorAvailability window : windows) {
                 int durationMinutes = window.getSlotDurationMinutes();
                 LocalDateTime windowEnd = LocalDateTime.of(date, window.getEndTime());
@@ -177,6 +182,10 @@ public class AppointmentService {
                 .findByDoctorProfile_IdAndDayOfWeekAndEnabledTrueOrderByStartTimeAsc(
                         doctorProfile.getId(), startAt.getDayOfWeek());
         for (DoctorAvailability window : windows) {
+            if (window.getAvailableDate() != null
+                    && !window.getAvailableDate().equals(startAt.toLocalDate())) {
+                continue;
+            }
             long offset = Duration.between(window.getStartTime(), startAt.toLocalTime()).toMinutes();
             if (offset >= 0 && offset % window.getSlotDurationMinutes() == 0) {
                 LocalDateTime endAt = startAt.plusMinutes(window.getSlotDurationMinutes());

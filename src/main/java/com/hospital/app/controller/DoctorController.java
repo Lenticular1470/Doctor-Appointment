@@ -111,6 +111,12 @@ public class DoctorController {
         return clinicalService.getDoctorRecords(user.getUsername());
     }
 
+    @GetMapping("/me/patients/{patientId}/profile")
+    public ApiDtos.PatientProfileView getPatientProfile(
+            @AuthenticationPrincipal UserDetails user, @PathVariable UUID patientId) {
+        return profileService.getPatientProfileForDoctor(user.getUsername(), patientId);
+    }
+
     @GetMapping("/me/patients/{patientId}/records")
     public List<ApiDtos.MedicalRecordView> getPatientRecords(
             @AuthenticationPrincipal UserDetails user,

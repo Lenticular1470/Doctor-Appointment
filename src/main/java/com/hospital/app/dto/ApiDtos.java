@@ -30,6 +30,16 @@ public final class ApiDtos {
             @Size(max = 500) String address,
             @Size(max = 20) String bloodGroup,
             @Size(max = 2000) String allergies,
+            @Min(0) @jakarta.validation.constraints.Max(130) Integer age,
+            @DecimalMin("1") @jakarta.validation.constraints.DecimalMax("300") BigDecimal heightCm,
+            @DecimalMin("1") @jakarta.validation.constraints.DecimalMax("500") BigDecimal weightKg,
+            @Size(max = 2000) String existingConditions,
+            @Size(max = 2000) String chronicDiseases,
+            @Size(max = 2000) String surgeries,
+            Boolean currentlyTakingMedications,
+            @Size(max = 3000) String currentMedications,
+            @Size(max = 2000) String medicationDosageFrequency,
+            Boolean smokes,
             @Size(max = 150) String emergencyContactName,
             @Size(max = 40) String emergencyContactPhone) {
     }
@@ -45,6 +55,16 @@ public final class ApiDtos {
             String address,
             String bloodGroup,
             String allergies,
+            Integer age,
+            Double heightCm,
+            Double weightKg,
+            String existingConditions,
+            String chronicDiseases,
+            String surgeries,
+            Boolean currentlyTakingMedications,
+            String currentMedications,
+            String medicationDosageFrequency,
+            Boolean smokes,
             String emergencyContactName,
             String emergencyContactPhone) {
     }
@@ -88,6 +108,7 @@ public final class ApiDtos {
 
     public record AvailabilityRequest(
             @NotNull DayOfWeek dayOfWeek,
+            @NotNull LocalDate availableDate,
             @NotNull LocalTime startTime,
             @NotNull LocalTime endTime,
             @Min(10) @jakarta.validation.constraints.Max(240) int slotDurationMinutes) {
@@ -97,6 +118,7 @@ public final class ApiDtos {
             UUID id,
             UUID doctorProfileId,
             DayOfWeek dayOfWeek,
+            LocalDate availableDate,
             LocalTime startTime,
             LocalTime endTime,
             int slotDurationMinutes,

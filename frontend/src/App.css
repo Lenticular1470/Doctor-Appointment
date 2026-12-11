@@ -340,21 +340,38 @@
 .form-grid { display: grid; gap: 13px; }
 .form-grid.two { grid-template-columns: repeat(2, 1fr); }
 .form-grid.three { grid-template-columns: 1.1fr 1fr 1fr; }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: start; gap: 18px; }
+.profile-edit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+.profile-edit-grid .full-width { grid-column: 1 / -1; }
+.profile-actions { display: flex; justify-content: flex-end; }
+.completion-card { position: sticky; top: 20px; }
+.completion-card h3 { margin: 7px 0 6px; color: var(--ink); }
+.completion-card p { margin: 0; color: #7d8e85; font-size: 11px; line-height: 1.6; }
+.completion-track { height: 7px; margin: 13px 0 8px; overflow: hidden; border-radius: 99px; background: #edf2ee; }
+.completion-track span { display: block; height: 100%; border-radius: inherit; background: var(--green); }
 .record-card { padding: 21px 22px; }
 .record-top { display: flex; justify-content: space-between; gap: 15px; }
 .record-top h3 { margin: 5px 0 4px; color: var(--ink); font: 700 15px/1.4 Inter, 'Segoe UI', sans-serif; }
 .record-top p, .record-notes, .record-reference { margin: 0; color: #73817a; font-size: 11px; line-height: 1.65; }
 .record-icon { display: grid; flex: 0 0 auto; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: #40816b; background: #e7f2eb; }
-.record-notes { margin-top: 15px; padding-top: 13px; border-top: 1px solid #eff2ef; }
-.record-reference { margin-top: 9px; color: #819087; }
+.record-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 15px; }
+.record-details > div { min-width: 0; padding: 11px 12px; border: 1px solid #edf1ee; border-radius: 9px; background: #fbfcfb; }
+.record-details span { display: block; margin-bottom: 4px; color: #87958e; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+.record-details p { margin: 0; color: #5f7067; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
 .prescription { margin-top: 16px; padding: 14px; border: 1px solid #e7efe8; border-radius: 10px; background: #f8fbf8; }
-.prescription-heading { display: flex; align-items: center; gap: 8px; color: #3c725d; font-size: 12px; }
-.prescription-heading span { color: #e19764; }
-.prescription > p { margin: 9px 0; color: #64746c; font-size: 11px; line-height: 1.6; }
+.prescription-heading { display: flex; align-items: flex-start; gap: 9px; color: #3c725d; }
+.prescription-heading > span { display: grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: #e19764; background: #fff1e6; }
+.prescription-heading > div { display: grid; gap: 3px; }
+.prescription-heading strong { font-size: 12px; }
+.prescription-heading small { color: #718078; font-size: 10px; line-height: 1.5; }
 .medication-list { display: grid; gap: 8px; margin-top: 11px; }
-.medication { display: grid; gap: 3px; padding: 9px 11px; border-left: 2px solid #98bba8; background: white; }
+.medication { display: grid; grid-template-columns: 34px minmax(0, 1fr) 100px; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid #edf1ee; border-left: 3px solid #98bba8; border-radius: 8px; background: white; }
+.medication-index { color: #94a69d; font-size: 10px; font-weight: 800; }
+.medication-main { display: grid; gap: 3px; min-width: 0; }
 .medication strong { color: #3c5147; font-size: 11px; }
-.medication span, .medication small { color: #84918b; font-size: 10px; }
+.medication-main span, .medication-duration span { color: #84918b; font-size: 10px; }
+.medication-duration { display: grid; gap: 3px; text-align: right; }
+.medication-instructions { grid-column: 2 / -1; color: #84918b; font-size: 10px; line-height: 1.5; }
 .availability-layout { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr); align-items: start; gap: 20px; }
 .availability-form-panel .panel-heading { align-items: start; }
 .availability-form-panel .stack-form { margin-top: 22px; }
@@ -379,6 +396,15 @@
 .records-heading { display: flex; align-items: center; gap: 12px; margin: 0 0 3px; }
 .large-avatar { width: 43px; height: 43px; }
 .records-heading h2 { margin: 3px 0 0; color: var(--ink); font: 700 17px Inter, 'Segoe UI', sans-serif; }
+.clinical-profile { padding: 19px 20px; }
+.clinical-profile-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.clinical-profile-heading h3 { margin: 4px 0 0; color: var(--ink); font-size: 16px; }
+.profile-status { flex: 0 0 auto; padding: 6px 9px; border-radius: 99px; color: #4f806b; background: #edf5f0; font-size: 9px; font-weight: 700; }
+.profile-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.profile-summary-grid > div { min-width: 0; padding: 10px 11px; border: 1px solid #edf1ee; border-radius: 8px; background: #fbfcfb; }
+.profile-summary-grid span { display: block; margin-bottom: 4px; color: #8a9791; font-size: 9px; font-weight: 700; }
+.profile-summary-grid strong { display: block; color: #46584f; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.profile-summary-wide { grid-column: 1 / -1; }
 .empty-inline { box-shadow: none; }
 .empty-inline h3 { margin: 0 0 5px; color: var(--ink); font-size: 13px; }
 .empty-inline p { margin: 0; color: #89958f; font-size: 11px; }
@@ -454,6 +480,17 @@
   .appointment-actions { gap: 5px; }
   .appointment-actions .text-button { font-size: 10px; }
   .form-grid.two, .form-grid.three { grid-template-columns: 1fr; }
+  .profile-layout { grid-template-columns: 1fr; }
+  .profile-edit-grid { grid-template-columns: 1fr; }
+  .profile-edit-grid .full-width { grid-column: auto; }
+  .completion-card { position: static; }
+  .record-details,
+  .profile-summary-grid { grid-template-columns: 1fr; }
+  .profile-summary-wide { grid-column: auto; }
+  .clinical-profile-heading { align-items: center; }
+  .medication { grid-template-columns: 28px minmax(0, 1fr); }
+  .medication-duration { grid-column: 2; text-align: left; }
+  .medication-instructions { grid-column: 2; }
   .consultation-details { margin-right: 7px; margin-left: 7px; }
   .consultation-form { padding-right: 12px; padding-left: 12px; }
   .user-row { flex-wrap: wrap; }

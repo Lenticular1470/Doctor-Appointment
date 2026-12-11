@@ -41,6 +41,31 @@ public class PatientProfile {
 
     private String bloodGroup;
 
+    private Integer age;
+
+    private Double heightCm;
+
+    private Double weightKg;
+
+    @Column(length = 2000)
+    private String existingConditions;
+
+    @Column(length = 2000)
+    private String chronicDiseases;
+
+    @Column(length = 2000)
+    private String surgeries;
+
+    private Boolean currentlyTakingMedications;
+
+    @Column(length = 3000)
+    private String currentMedications;
+
+    @Column(length = 2000)
+    private String medicationDosageFrequency;
+
+    private Boolean smokes;
+
     @Column(length = 2000)
     private String allergies;
 

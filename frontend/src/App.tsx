@@ -9,11 +9,52 @@ import type {
   Doctor,
   Medication,
   MedicalRecord,
+  PatientProfile,
 } from './types'
 import './App.css'
 
 const sessionKey = 'medical-appointment-session'
-const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+const doctorSpecializations = [
+  'Allergy and Immunology',
+  'Anesthesiology',
+  'Cardiology',
+  'Cardiothoracic Surgery',
+  'Clinical Genetics',
+  'Dermatology',
+  'Emergency Medicine',
+  'Endocrinology',
+  'Family Medicine',
+  'Gastroenterology',
+  'Geriatrics',
+  'Hematology',
+  'Hepatology',
+  'Infectious Disease',
+  'Internal Medicine',
+  'Medical Oncology',
+  'Nephrology',
+  'Neurology',
+  'Neurosurgery',
+  'Nuclear Medicine',
+  'Obstetrics and Gynecology',
+  'Ophthalmology',
+  'Orthopedic Surgery',
+  'Otolaryngology (ENT)',
+  'Pain Medicine',
+  'Pathology',
+  'Pediatrics',
+  'Physical Medicine and Rehabilitation',
+  'Plastic Surgery',
+  'Psychiatry',
+  'Pulmonology',
+  'Radiation Oncology',
+  'Radiology',
+  'Rheumatology',
+  'Sports Medicine',
+  'Thoracic Surgery',
+  'Trauma Surgery',
+  'Urology',
+  'Vascular Surgery',
+] as const
 
 function readSession(): AuthUser | null {
   try {
@@ -88,6 +129,20 @@ function AuthScreen({ onSignIn }: { onSignIn: (user: AuthUser) => void }) {
           email,
           password,
           phoneNumber: String(data.get('phoneNumber') || '').trim(),
+          dateOfBirth: String(data.get('dateOfBirth') || '') || null,
+          address: String(data.get('address') || '').trim(),
+          age: Number(data.get('age')),
+          gender: String(data.get('gender') || ''), bloodGroup: String(data.get('bloodGroup') || ''),
+          heightCm: Number(data.get('heightCm')), weightKg: Number(data.get('weightKg')),
+          existingConditions: String(data.get('existingConditions') || ''), chronicDiseases: String(data.get('chronicDiseases') || ''),
+          surgeries: String(data.get('surgeries') || ''),
+          currentlyTakingMedications: data.get('currentlyTakingMedications') === 'yes',
+          currentMedications: String(data.get('currentMedications') || ''),
+          medicationDosageFrequency: String(data.get('medicationDosageFrequency') || ''),
+          allergies: String(data.get('allergies') || ''),
+          smokes: data.get('smokes') === 'prefer-not' ? null : data.get('smokes') === 'yes',
+          emergencyContactName: String(data.get('emergencyContactName') || '').trim(),
+          emergencyContactPhone: String(data.get('emergencyContactPhone') || '').trim(),
         })
       }
       onSignIn(await api.login(email, password))
@@ -124,7 +179,32 @@ function AuthScreen({ onSignIn }: { onSignIn: (user: AuthUser) => void }) {
             {mode === 'signup' && (
               <>
                 <label>Full name<input name="fullName" autoComplete="name" required maxLength={150} placeholder="Jordan Lee" /></label>
-                <label>Phone number <span className="optional">(optional)</span><input name="phoneNumber" autoComplete="tel" placeholder="+1 555 0100" /></label>
+                <label>Contact number<input name="phoneNumber" autoComplete="tel" required placeholder="+1 555 0100" /></label>
+                <div className="form-divider"><span>Basic health information</span></div>
+                <div className="form-grid two">
+                  <label>Date of birth<input name="dateOfBirth" type="date" max={new Date().toISOString().slice(0, 10)} /></label>
+                  <label>Age<input name="age" type="number" min="0" max="130" required /></label>
+                </div>
+                <label>Address<textarea name="address" rows={2} maxLength={500} placeholder="Home address" /></label>
+                <div className="form-grid two">
+                  <label>Gender<select name="gender" required defaultValue=""><option value="" disabled>Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select></label>
+                  <label>Emergency contact name<input name="emergencyContactName" maxLength={150} /></label>
+                </div>
+                <div className="form-grid three">
+                  <label>Blood group<select name="bloodGroup" required defaultValue=""><option value="" disabled>Select</option>{['A+','A-','B+','B-','AB+','AB-','O+','O-','Unknown'].map((v) => <option key={v}>{v}</option>)}</select></label>
+                  <label>Height (cm)<input name="heightCm" type="number" min="1" max="300" step="0.1" required /></label>
+                  <label>Weight (kg)<input name="weightKg" type="number" min="1" max="500" step="0.1" required /></label>
+                </div>
+                <div className="form-divider"><span>Medical history</span></div>
+                <label>Existing medical conditions<textarea name="existingConditions" rows={2} placeholder="List conditions, or enter None" /></label>
+                <label>Chronic diseases<textarea name="chronicDiseases" rows={2} placeholder="List diagnoses, or enter None" /></label>
+                <label>Previous surgeries<textarea name="surgeries" rows={2} placeholder="List surgeries, or enter None" /></label>
+                <label>Allergies<textarea name="allergies" rows={2} placeholder="List allergies, or enter None" /></label>
+                <label>Currently taking medication?<select name="currentlyTakingMedications" defaultValue="no"><option value="no">No</option><option value="yes">Yes</option></select></label>
+                <label>Current medicines<textarea name="currentMedications" rows={2} placeholder="Medicine names, or enter None" /></label>
+                <label>Dosage and frequency<textarea name="medicationDosageFrequency" rows={2} /></label>
+                <label>Do you smoke?<select name="smokes" defaultValue="no"><option value="no">No</option><option value="yes">Yes</option><option value="prefer-not">Prefer not to say</option></select></label>
+                <label>Emergency contact phone<input name="emergencyContactPhone" type="tel" maxLength={40} /></label>
               </>
             )}
             <label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@example.com" /></label>
@@ -215,6 +295,7 @@ function PatientPortal({ user, onSignOut }: PortalProps) {
   const [section, setSection] = useState('overview')
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [records, setRecords] = useState<MedicalRecord[]>([])
+  const [profile, setProfile] = useState<PatientProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
   const [notice, setNotice] = useState('')
@@ -223,6 +304,7 @@ function PatientPortal({ user, onSignOut }: PortalProps) {
     { id: 'overview', label: 'Overview', icon: '⌂' },
     { id: 'doctors', label: 'Find a doctor', icon: '⌕' },
     { id: 'appointments', label: 'Appointments', icon: '▦' },
+    { id: 'profile', label: 'Health profile', icon: '◉' },
     { id: 'records', label: 'Health records', icon: '▤' },
   ]
 
@@ -242,6 +324,25 @@ function PatientPortal({ user, onSignOut }: PortalProps) {
       .finally(() => setLoading(false))
   }, [user.token, section, refresh])
 
+  useEffect(() => {
+    if (section !== 'profile') return
+    api.patientProfile(user.token)
+      .then(setProfile)
+      .catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not load your health profile'))
+      .finally(() => setLoading(false))
+  }, [user.token, section, refresh])
+
+  async function saveProfile(input: PatientProfile) {
+    setError('')
+    try {
+      const saved = await api.savePatientProfile(user.token, input)
+      setProfile(saved)
+      setNotice('Health profile updated. Your doctors can now see the latest information.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not update your health profile')
+    }
+  }
+
   async function cancel(appointmentId: string) {
     setError('')
     try {
@@ -258,7 +359,7 @@ function PatientPortal({ user, onSignOut }: PortalProps) {
     setSection(next)
     setError('')
     if (next !== section) setNotice('')
-    if (next === 'appointments' || next === 'overview' || next === 'records') {
+    if (next === 'appointments' || next === 'overview' || next === 'records' || next === 'profile') {
       if (next !== section) setLoading(true)
     }
   }
@@ -289,6 +390,9 @@ function PatientPortal({ user, onSignOut }: PortalProps) {
         )}
         {section === 'appointments' && (
           <AppointmentsPage appointments={appointments} loading={loading} onCancel={cancel} />
+        )}
+        {section === 'profile' && (
+          <PatientProfilePage profile={profile} loading={loading} onSave={saveProfile} />
         )}
         {section === 'records' && <RecordsPage records={records} loading={loading} />}
       </main>
@@ -529,6 +633,99 @@ function AppointmentCard({ appointment, onCancel }: { appointment: Appointment; 
   )
 }
 
+function PatientProfilePage({
+  profile,
+  loading,
+  onSave,
+}: {
+  profile: PatientProfile | null
+  loading: boolean
+  onSave: (profile: PatientProfile) => Promise<void>
+}) {
+  const [saving, setSaving] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!profile) return
+    const data = new FormData(event.currentTarget)
+    setSaving(true)
+    await onSave({
+      ...profile,
+      dateOfBirth: String(data.get('dateOfBirth') || '') || null,
+      gender: String(data.get('gender') || ''),
+      address: String(data.get('address') || ''),
+      bloodGroup: String(data.get('bloodGroup') || ''),
+      allergies: String(data.get('allergies') || ''),
+      age: data.get('age') === '' ? null : Number(data.get('age')),
+      heightCm: data.get('heightCm') === '' ? null : Number(data.get('heightCm')),
+      weightKg: data.get('weightKg') === '' ? null : Number(data.get('weightKg')),
+      existingConditions: String(data.get('existingConditions') || ''),
+      chronicDiseases: String(data.get('chronicDiseases') || ''),
+      surgeries: String(data.get('surgeries') || ''),
+      currentlyTakingMedications: data.get('currentlyTakingMedications') === 'yes',
+      currentMedications: String(data.get('currentMedications') || ''),
+      medicationDosageFrequency: String(data.get('medicationDosageFrequency') || ''),
+      smokes: data.get('smokes') === 'prefer-not' ? null : data.get('smokes') === 'yes',
+      emergencyContactName: String(data.get('emergencyContactName') || ''),
+      emergencyContactPhone: String(data.get('emergencyContactPhone') || ''),
+    })
+    setSaving(false)
+  }
+
+  if (loading) return <><PageHeading eyebrow="PERSONAL HEALTH" title="Health profile" description="Keep the information shared with your doctors accurate and up to date." /><LoadingState /></>
+  if (!profile) return <><PageHeading eyebrow="PERSONAL HEALTH" title="Health profile" description="Keep the information shared with your doctors accurate and up to date." /><EmptyState title="Profile unavailable" text="Please refresh and try again." /></>
+
+  const completionFields = [
+    profile.dateOfBirth, profile.gender, profile.address, profile.bloodGroup, profile.age,
+    profile.heightCm, profile.weightKg, profile.emergencyContactName, profile.emergencyContactPhone,
+  ]
+  const completion = Math.round((completionFields.filter((value) => value !== null && value !== '').length / completionFields.length) * 100)
+
+  return (
+    <>
+      <PageHeading eyebrow="PERSONAL HEALTH" title="Health profile" description="Update the information available to doctors when they prepare for your appointments." />
+      <div className="profile-layout">
+        <article className="panel">
+          <form className="stack-form" onSubmit={submit}>
+            <div className="profile-edit-grid">
+              <label>Date of birth<input name="dateOfBirth" type="date" defaultValue={profile.dateOfBirth || ''} max={new Date().toISOString().slice(0, 10)} /></label>
+              <label>Age<input name="age" type="number" min="0" max="130" defaultValue={profile.age ?? ''} /></label>
+              <label>Gender<select name="gender" defaultValue={profile.gender || ''}><option value="">Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select></label>
+              <label>Blood group<select name="bloodGroup" defaultValue={profile.bloodGroup || ''}><option value="">Select</option>{['A+','A-','B+','B-','AB+','AB-','O+','O-','Unknown'].map((value) => <option key={value}>{value}</option>)}</select></label>
+              <label>Height (cm)<input name="heightCm" type="number" min="1" max="300" step="0.1" defaultValue={profile.heightCm ?? ''} /></label>
+              <label>Weight (kg)<input name="weightKg" type="number" min="1" max="500" step="0.1" defaultValue={profile.weightKg ?? ''} /></label>
+              <label className="full-width">Address<textarea name="address" rows={2} maxLength={500} defaultValue={profile.address || ''} /></label>
+            </div>
+            <div className="form-divider"><span>Medical history</span></div>
+            <label>Existing medical conditions<textarea name="existingConditions" rows={2} maxLength={2000} defaultValue={profile.existingConditions || ''} /></label>
+            <label>Chronic diseases<textarea name="chronicDiseases" rows={2} maxLength={2000} defaultValue={profile.chronicDiseases || ''} /></label>
+            <label>Previous surgeries<textarea name="surgeries" rows={2} maxLength={2000} defaultValue={profile.surgeries || ''} /></label>
+            <label>Allergies<textarea name="allergies" rows={2} maxLength={2000} defaultValue={profile.allergies || ''} /></label>
+            <div className="profile-edit-grid">
+              <label>Currently taking medication?<select name="currentlyTakingMedications" defaultValue={profile.currentlyTakingMedications ? 'yes' : 'no'}><option value="no">No</option><option value="yes">Yes</option></select></label>
+              <label>Do you smoke?<select name="smokes" defaultValue={profile.smokes === null ? 'prefer-not' : profile.smokes ? 'yes' : 'no'}><option value="no">No</option><option value="yes">Yes</option><option value="prefer-not">Prefer not to say</option></select></label>
+              <label className="full-width">Current medicines<textarea name="currentMedications" rows={2} maxLength={3000} defaultValue={profile.currentMedications || ''} /></label>
+              <label className="full-width">Dosage and frequency<textarea name="medicationDosageFrequency" rows={2} maxLength={2000} defaultValue={profile.medicationDosageFrequency || ''} /></label>
+            </div>
+            <div className="form-divider"><span>Emergency contact</span></div>
+            <div className="profile-edit-grid">
+              <label>Contact name<input name="emergencyContactName" maxLength={150} defaultValue={profile.emergencyContactName || ''} /></label>
+              <label>Phone number<input name="emergencyContactPhone" type="tel" maxLength={40} defaultValue={profile.emergencyContactPhone || ''} /></label>
+            </div>
+            <div className="profile-actions"><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save health profile'}</button></div>
+          </form>
+        </article>
+        <aside className="panel completion-card">
+          <span className="eyebrow">PROFILE STATUS</span>
+          <h3>{completion}% complete</h3>
+          <div className="completion-track"><span style={{ width: `${completion}%` }} /></div>
+          <p>Complete profiles help doctors prepare for your visit and respond more safely.</p>
+        </aside>
+      </div>
+    </>
+  )
+}
+
 function RecordsPage({ records, loading }: { records: MedicalRecord[]; loading: boolean }) {
   return (
     <>
@@ -541,20 +738,35 @@ function RecordsPage({ records, loading }: { records: MedicalRecord[]; loading: 
 }
 
 function RecordCard({ record }: { record: MedicalRecord }) {
+  const doctorName = record.doctorName.startsWith('Dr.') ? record.doctorName : `Dr. ${record.doctorName}`
   return (
     <article className="panel record-card">
-      <div className="record-top"><div><span className="eyebrow">{shortDateTime(record.createdAt)}</span><h3>{record.diagnosis}</h3><p>Dr. {record.doctorName}</p></div><span className="record-icon">▤</span></div>
-      {record.notes && <p className="record-notes">{record.notes}</p>}
-      {record.reportReference && <p className="record-reference">Report: {record.reportReference}</p>}
+      <div className="record-top">
+        <div>
+          <span className="eyebrow">{shortDateTime(record.createdAt)}</span>
+          <h3>{record.diagnosis}</h3>
+          <p>{doctorName}</p>
+        </div>
+        <span className="record-icon" aria-hidden="true">▤</span>
+      </div>
+      {(record.notes || record.reportReference) && (
+        <div className="record-details">
+          {record.notes && <div><span>Consultation notes</span><p>{record.notes}</p></div>}
+          {record.reportReference && <div><span>Report reference</span><p>{record.reportReference}</p></div>}
+        </div>
+      )}
       {record.prescription && (
         <div className="prescription">
-          <div className="prescription-heading"><span>✚</span><strong>Prescription</strong></div>
-          {record.prescription.instructions && <p>{record.prescription.instructions}</p>}
+          <div className="prescription-heading"><span aria-hidden="true">✚</span><div><strong>Prescription</strong>{record.prescription.instructions && <small>{record.prescription.instructions}</small>}</div></div>
           {record.prescription.medications.length > 0 && <div className="medication-list">{record.prescription.medications.map((medication, index) => (
             <div className="medication" key={medication.id || `${record.id}-${index}`}>
-              <strong>{medication.medicationName}</strong>
-              <span>{medication.dosage} · {medication.frequency} · {medication.duration}</span>
-              {medication.instructions && <small>{medication.instructions}</small>}
+              <span className="medication-index">{String(index + 1).padStart(2, '0')}</span>
+              <div className="medication-main">
+                <strong>{medication.medicationName}</strong>
+                <span>{medication.dosage} · {medication.frequency}</span>
+              </div>
+              <div className="medication-duration"><span>Duration</span><strong>{medication.duration}</strong></div>
+              {medication.instructions && <small className="medication-instructions">{medication.instructions}</small>}
             </div>
           ))}</div>}
         </div>
@@ -787,8 +999,12 @@ function AvailabilityPage({ user, onNotice, onError }: {
     onError('')
     const form = new FormData(formElement)
     try {
+      const availableDate = String(form.get('availableDate'))
+      const weekdays = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
+      const dayOfWeek = weekdays[new Date(`${availableDate}T12:00:00`).getDay()]
       await api.addAvailability(user.token, {
-        dayOfWeek: String(form.get('dayOfWeek')),
+        dayOfWeek,
+        availableDate,
         startTime: String(form.get('startTime')),
         endTime: String(form.get('endTime')),
         slotDurationMinutes: Number(form.get('slotDurationMinutes')),
@@ -817,12 +1033,12 @@ function AvailabilityPage({ user, onNotice, onError }: {
 
   return (
     <>
-      <PageHeading eyebrow="YOUR CLINIC HOURS" title="Availability" description="Set recurring weekly hours. Patients will only be offered open slots." />
+      <PageHeading eyebrow="YOUR CLINIC HOURS" title="Availability" description="Choose a date and time window. Patients will only be offered open slots." />
       <div className="availability-layout">
         <section className="panel availability-form-panel">
           <div className="panel-heading"><div><span className="eyebrow">ADD HOURS</span><h2>Create a time window</h2></div><span className="metric-icon blue">◷</span></div>
           <form className="stack-form" onSubmit={submit}>
-            <label>Day of week<select name="dayOfWeek" required defaultValue="MONDAY">{days.map((day) => <option key={day} value={day}>{dayLabel(day)}</option>)}</select></label>
+            <label>Availability date<input name="availableDate" type="date" required min={localDate(new Date())} max={localDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000))} /></label>
             <div className="form-grid two">
               <label>Start time<input name="startTime" type="time" required /></label>
               <label>End time<input name="endTime" type="time" required /></label>
@@ -836,8 +1052,11 @@ function AvailabilityPage({ user, onNotice, onError }: {
           <div className="panel-heading"><div><span className="eyebrow">RECURRING SCHEDULE</span><h2>Your available hours</h2></div></div>
           {loading ? <LoadingState /> : availability.length ? availability.map((item) => (
             <article className="panel availability-card" key={item.id}>
-              <span className="day-badge">{item.dayOfWeek.slice(0, 3)}</span>
-              <div><strong>{dayLabel(item.dayOfWeek)}</strong><span>{item.startTime.slice(0, 5)} – {item.endTime.slice(0, 5)} · {item.slotDurationMinutes} min slots</span></div>
+              <span className="day-badge">{item.availableDate ? item.dayOfWeek.slice(0, 3) : 'ALL'}</span>
+              <div>
+                <strong>{item.availableDate ? new Date(`${item.availableDate}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }) : dayLabel(item.dayOfWeek)}</strong>
+                <span>{item.startTime.slice(0, 5)} – {item.endTime.slice(0, 5)} · {item.slotDurationMinutes} min slots</span>
+              </div>
               <button className="icon-button danger-text" onClick={() => remove(item.id)} aria-label={`Remove ${item.dayOfWeek} availability`}>×</button>
             </article>
           )) : <EmptyState title="No hours added" text="Create a time window to start accepting appointments." />}
@@ -870,13 +1089,14 @@ function DoctorPatientRecords({ user, appointments, loading }: {
   const [selectedPatientId, setSelectedPatientId] = useState('')
   const [records, setRecords] = useState<MedicalRecord[]>([])
   const [recordsLoading, setRecordsLoading] = useState(false)
+  const [patientProfile, setPatientProfile] = useState<PatientProfile | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!selectedPatientId) return
     let active = true
-    api.doctorPatientRecords(user.token, selectedPatientId)
-      .then((items) => { if (active) setRecords(items) })
+    Promise.all([api.doctorPatientRecords(user.token, selectedPatientId), api.doctorPatientProfile(user.token, selectedPatientId)])
+      .then(([items, profile]) => { if (active) { setRecords(items); setPatientProfile(profile) } })
       .catch((reason) => {
         if (active) setError(reason instanceof Error ? reason.message : 'Could not load patient records')
       })
@@ -887,6 +1107,7 @@ function DoctorPatientRecords({ user, appointments, loading }: {
   function selectPatient(patientId: string) {
     if (patientId === selectedPatientId) return
     setRecordsLoading(true)
+    setPatientProfile(null)
     setError('')
     setSelectedPatientId(patientId)
   }
@@ -907,6 +1128,30 @@ function DoctorPatientRecords({ user, appointments, loading }: {
           </aside>
           <section className="patient-records">
             {selectedPatient ? <div className="records-heading"><span className="patient-avatar large-avatar">{initials(selectedPatient.name)}</span><div><span className="eyebrow">CARE HISTORY</span><h2>{selectedPatient.name}</h2></div></div> : <div className="panel selection-prompt"><span className="prompt-icon">▤</span><h2>Select a patient</h2><p>Choose a patient to review their available records.</p></div>}
+            {selectedPatient && patientProfile && (
+              <article className="panel clinical-profile">
+                <div className="clinical-profile-heading">
+                  <div><span className="eyebrow">PATIENT INTAKE</span><h3>Health profile</h3></div>
+                  <span className="profile-status">{patientProfile.bloodGroup ? 'Profile available' : 'Incomplete profile'}</span>
+                </div>
+                <div className="profile-summary-grid">
+                  <div><span>Age / Gender</span><strong>{patientProfile.age ?? '—'} years · {patientProfile.gender || 'Not provided'}</strong></div>
+                  <div><span>Blood group</span><strong>{patientProfile.bloodGroup || 'Not provided'}</strong></div>
+                  <div><span>Height / Weight</span><strong>{patientProfile.heightCm ?? '—'} cm · {patientProfile.weightKg ?? '—'} kg</strong></div>
+                  <div><span>Contact number</span><strong>{patientProfile.phoneNumber || 'Not provided'}</strong></div>
+                  <div><span>Existing conditions</span><strong>{patientProfile.existingConditions || 'None reported'}</strong></div>
+                  <div><span>Chronic diseases</span><strong>{patientProfile.chronicDiseases || 'None reported'}</strong></div>
+                  <div><span>Allergies</span><strong>{patientProfile.allergies || 'None reported'}</strong></div>
+                  <div><span>Smoking status</span><strong>{patientProfile.smokes == null ? 'Not specified' : patientProfile.smokes ? 'Yes' : 'No'}</strong></div>
+                  <div><span>Previous surgeries</span><strong>{patientProfile.surgeries || 'None reported'}</strong></div>
+                  <div><span>Current medicines</span><strong>{patientProfile.currentlyTakingMedications ? patientProfile.currentMedications || 'Yes' : 'None reported'}</strong></div>
+                  <div className="profile-summary-wide"><span>Dosage / Frequency</span><strong>{patientProfile.medicationDosageFrequency || 'Not provided'}</strong></div>
+                  {(patientProfile.emergencyContactName || patientProfile.emergencyContactPhone) && (
+                    <div className="profile-summary-wide"><span>Emergency contact</span><strong>{patientProfile.emergencyContactName || 'Not provided'} · {patientProfile.emergencyContactPhone || 'No phone provided'}</strong></div>
+                  )}
+                </div>
+              </article>
+            )}
             {error && <div className="alert error-alert">{error}</div>}
             {recordsLoading ? <LoadingState /> : selectedPatient && (records.length ? <div className="record-list">{records.map((record) => <RecordCard key={record.id} record={record} />)}</div> : <div className="panel empty-inline"><h3>No previous records</h3><p>This patient has no completed consultations yet.</p></div>)}
           </section>
@@ -995,7 +1240,7 @@ function AdminPortal({ user, onSignOut }: PortalProps) {
                   <label>Email address<input name="email" type="email" required maxLength={254} /></label>
                   <label>Temporary password<input name="password" type="password" required minLength={8} maxLength={100} /></label>
                   <label>Phone number<input name="phoneNumber" maxLength={40} /></label>
-                  <label>Specialization<input name="specialization" required maxLength={120} /></label>
+                  <label>Specialization<select name="specialization" required defaultValue=""><option value="" disabled>Select a specialization</option>{doctorSpecializations.map((specialization) => <option key={specialization} value={specialization}>{specialization}</option>)}</select></label>
                   <label>Qualifications<input name="qualifications" required maxLength={300} /></label>
                   <label>Medical license number<input name="licenseNumber" required maxLength={100} /></label>
                   <label>Consultation fee<input name="consultationFee" type="number" min="0" step="0.01" /></label>

@@ -5,9 +5,12 @@ import com.hospital.app.dto.request.RegisterRequest;
 import com.hospital.app.entity.User;
 import com.hospital.app.enums.Role;
 import com.hospital.app.repository.UserRepository;
+import com.hospital.app.repository.PatientProfileRepository;
+import com.hospital.app.entity.PatientProfile;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -17,15 +20,19 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PatientProfileRepository patientProfileRepository;
 
     public UserService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            PatientProfileRepository patientProfileRepository) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.patientProfileRepository = patientProfileRepository;
     }
 
+    @Transactional
     public User registerUser(RegisterRequest request) {
 
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
@@ -42,11 +49,36 @@ public class UserService {
         user.setPhoneNumber(request.getPhoneNumber());
         user.setRole(Role.PATIENT);
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        PatientProfile profile = new PatientProfile();
+        profile.setUser(savedUser);
+        profile.setDateOfBirth(request.getDateOfBirth());
+        profile.setAddress(clean(request.getAddress()));
+        profile.setAge(request.getAge());
+        profile.setGender(clean(request.getGender()));
+        profile.setBloodGroup(clean(request.getBloodGroup()));
+        profile.setHeightCm(request.getHeightCm());
+        profile.setWeightKg(request.getWeightKg());
+        profile.setExistingConditions(clean(request.getExistingConditions()));
+        profile.setChronicDiseases(clean(request.getChronicDiseases()));
+        profile.setSurgeries(clean(request.getSurgeries()));
+        profile.setCurrentlyTakingMedications(request.getCurrentlyTakingMedications());
+        profile.setCurrentMedications(clean(request.getCurrentMedications()));
+        profile.setMedicationDosageFrequency(clean(request.getMedicationDosageFrequency()));
+        profile.setAllergies(clean(request.getAllergies()));
+        profile.setSmokes(request.getSmokes());
+        profile.setEmergencyContactName(clean(request.getEmergencyContactName()));
+        profile.setEmergencyContactPhone(clean(request.getEmergencyContactPhone()));
+        patientProfileRepository.save(profile);
+        return savedUser;
     }
 
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
+    }
+
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
 public User authenticateUser(String email, String password) {

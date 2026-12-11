@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -36,6 +37,9 @@ public class DoctorAvailability {
 
     @Column(name = "day_of_week", nullable = false)
     private DayOfWeek dayOfWeek;
+
+    @Column(name = "available_date")
+    private LocalDate availableDate;
 
     @Column(name = "start_time", nullable = false)
     private LocalTime startTime;

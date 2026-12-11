@@ -6,6 +6,7 @@ import com.hospital.app.entity.DoctorProfile;
 import com.hospital.app.entity.PatientProfile;
 import com.hospital.app.entity.User;
 import com.hospital.app.enums.Role;
+import com.hospital.app.enums.DoctorSpecialization;
 import com.hospital.app.repository.DoctorAvailabilityRepository;
 import com.hospital.app.repository.DoctorProfileRepository;
 import com.hospital.app.repository.PatientProfileRepository;
@@ -23,23 +24,41 @@ public class ProfileService {
     private final PatientProfileRepository patientProfileRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final DoctorAvailabilityRepository availabilityRepository;
+    private final com.hospital.app.repository.AppointmentRepository appointmentRepository;
 
     public ProfileService(
             UserRepository userRepository,
             PatientProfileRepository patientProfileRepository,
             DoctorProfileRepository doctorProfileRepository,
-            DoctorAvailabilityRepository availabilityRepository) {
+            DoctorAvailabilityRepository availabilityRepository,
+            com.hospital.app.repository.AppointmentRepository appointmentRepository) {
         this.userRepository = userRepository;
         this.patientProfileRepository = patientProfileRepository;
         this.doctorProfileRepository = doctorProfileRepository;
         this.availabilityRepository = availabilityRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ApiDtos.PatientProfileView getPatientProfile(String email) {
         User user = requireUser(email, Role.PATIENT);
         PatientProfile profile = patientProfileRepository.findByUser_Id(user.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Patient profile not found"));
+                .orElseGet(() -> createEmptyProfile(user));
+        return toPatientView(profile);
+    }
+
+    @Transactional
+    public ApiDtos.PatientProfileView getPatientProfileForDoctor(String email, UUID patientId) {
+        User doctor = requireUser(email, Role.DOCTOR);
+        boolean hasCareRelationship = appointmentRepository.existsByDoctor_IdAndPatient_IdAndStatusIn(
+                doctor.getId(), patientId, List.of(com.hospital.app.enums.AppointmentStatus.SCHEDULED,
+                        com.hospital.app.enums.AppointmentStatus.COMPLETED));
+        if (!hasCareRelationship) throw new IllegalArgumentException("Patient not found");
+        User patient = userRepository.findById(patientId)
+                .filter(user -> user.getRole() == Role.PATIENT)
+                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
+        PatientProfile profile = patientProfileRepository.findByUser_Id(patientId)
+                .orElseGet(() -> createEmptyProfile(patient));
         return toPatientView(profile);
     }
 
@@ -54,6 +73,16 @@ public class ProfileService {
         profile.setAddress(trimToNull(request.address()));
         profile.setBloodGroup(trimToNull(request.bloodGroup()));
         profile.setAllergies(trimToNull(request.allergies()));
+        profile.setAge(request.age());
+        profile.setHeightCm(request.heightCm() == null ? null : request.heightCm().doubleValue());
+        profile.setWeightKg(request.weightKg() == null ? null : request.weightKg().doubleValue());
+        profile.setExistingConditions(trimToNull(request.existingConditions()));
+        profile.setChronicDiseases(trimToNull(request.chronicDiseases()));
+        profile.setSurgeries(trimToNull(request.surgeries()));
+        profile.setCurrentlyTakingMedications(request.currentlyTakingMedications());
+        profile.setCurrentMedications(trimToNull(request.currentMedications()));
+        profile.setMedicationDosageFrequency(trimToNull(request.medicationDosageFrequency()));
+        profile.setSmokes(request.smokes());
         profile.setEmergencyContactName(trimToNull(request.emergencyContactName()));
         profile.setEmergencyContactPhone(trimToNull(request.emergencyContactPhone()));
         return toPatientView(patientProfileRepository.save(profile));
@@ -89,6 +118,7 @@ public class ProfileService {
         User user = requireUser(email, Role.DOCTOR);
         DoctorProfile profile = doctorProfileRepository.findByUser_Id(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Doctor profile not found"));
+        DoctorSpecialization.validate(request.specialization().trim());
         profile.setSpecialization(request.specialization().trim());
         profile.setQualifications(request.qualifications().trim());
         profile.setBiography(trimToNull(request.biography()));
@@ -103,12 +133,23 @@ public class ProfileService {
         User doctor = requireUser(email, Role.DOCTOR);
         DoctorProfile profile = doctorProfileRepository.findByUser_Id(doctor.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Doctor profile not found"));
+        if (request.availableDate().isBefore(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException("Availability date cannot be in the past");
+        }
+        if (!request.availableDate().isBefore(java.time.LocalDate.now().plusDays(31))) {
+            throw new IllegalArgumentException("Availability date must be within the next 31 days");
+        }
+        if (request.dayOfWeek() != request.availableDate().getDayOfWeek()) {
+            throw new IllegalArgumentException("Day of week does not match the availability date");
+        }
         if (!request.endTime().isAfter(request.startTime())) {
             throw new IllegalArgumentException("Availability end time must be after start time");
         }
         boolean overlaps = availabilityRepository
-                .findByDoctorProfile_IdAndDayOfWeekAndEnabledTrueOrderByStartTimeAsc(profile.getId(), request.dayOfWeek())
+                .findByDoctorProfile_IdAndEnabledTrueOrderByDayOfWeekAscStartTimeAsc(profile.getId())
                 .stream()
+                .filter(existing -> existing.getAvailableDate() == null
+                        || existing.getAvailableDate().equals(request.availableDate()))
                 .anyMatch(existing -> request.startTime().isBefore(existing.getEndTime())
                         && request.endTime().isAfter(existing.getStartTime()));
         if (overlaps) {
@@ -117,6 +158,7 @@ public class ProfileService {
         DoctorAvailability availability = new DoctorAvailability();
         availability.setDoctorProfile(profile);
         availability.setDayOfWeek(request.dayOfWeek());
+        availability.setAvailableDate(request.availableDate());
         availability.setStartTime(request.startTime());
         availability.setEndTime(request.endTime());
         availability.setSlotDurationMinutes(request.slotDurationMinutes());
@@ -173,17 +215,26 @@ public class ProfileService {
                 profile.getYearsOfExperience(), profile.isAcceptingAppointments());
     }
 
+    private PatientProfile createEmptyProfile(User patient) {
+        PatientProfile profile = new PatientProfile();
+        profile.setUser(patient);
+        return patientProfileRepository.save(profile);
+    }
+
     private ApiDtos.PatientProfileView toPatientView(PatientProfile profile) {
         User user = profile.getUser();
         return new ApiDtos.PatientProfileView(profile.getId(), user.getId(), user.getFullName(), user.getEmail(),
                 user.getPhoneNumber(), profile.getDateOfBirth(), profile.getGender(), profile.getAddress(),
-                profile.getBloodGroup(), profile.getAllergies(), profile.getEmergencyContactName(),
+                profile.getBloodGroup(), profile.getAllergies(), profile.getAge(), profile.getHeightCm(), profile.getWeightKg(),
+                profile.getExistingConditions(), profile.getChronicDiseases(), profile.getSurgeries(),
+                profile.getCurrentlyTakingMedications(), profile.getCurrentMedications(), profile.getMedicationDosageFrequency(),
+                profile.getSmokes(), profile.getEmergencyContactName(),
                 profile.getEmergencyContactPhone());
     }
 
     private ApiDtos.AvailabilityView toAvailabilityView(DoctorAvailability availability) {
         return new ApiDtos.AvailabilityView(availability.getId(), availability.getDoctorProfile().getId(),
-                availability.getDayOfWeek(), availability.getStartTime(), availability.getEndTime(),
+                availability.getDayOfWeek(), availability.getAvailableDate(), availability.getStartTime(), availability.getEndTime(),
                 availability.getSlotDurationMinutes(), availability.isEnabled());
     }
 

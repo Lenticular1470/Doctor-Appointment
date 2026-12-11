@@ -75,6 +75,7 @@ export interface Availability {
   id: string
   doctorProfileId: string
   dayOfWeek: string
+  availableDate: string | null
   startTime: string
   endTime: string
   slotDurationMinutes: number
@@ -89,4 +90,14 @@ export interface AdminUser {
   role: Role
   enabled: boolean
   createdAt: string
+}
+
+export interface PatientProfile {
+  id: string; userId: string; fullName: string; email: string; phoneNumber: string | null
+  dateOfBirth: string | null; gender: string | null; address: string | null; bloodGroup: string | null
+  allergies: string | null; age: number | null; heightCm: number | null; weightKg: number | null
+  existingConditions: string | null; chronicDiseases: string | null; surgeries: string | null
+  currentlyTakingMedications: boolean | null; currentMedications: string | null
+  medicationDosageFrequency: string | null; smokes: boolean | null
+  emergencyContactName: string | null; emergencyContactPhone: string | null
 }

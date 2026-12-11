@@ -4,6 +4,7 @@ import com.hospital.app.dto.ApiDtos;
 import com.hospital.app.entity.DoctorProfile;
 import com.hospital.app.entity.User;
 import com.hospital.app.enums.Role;
+import com.hospital.app.enums.DoctorSpecialization;
 import com.hospital.app.repository.DoctorProfileRepository;
 import com.hospital.app.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,6 +41,7 @@ public class AdminService {
         if (doctorProfileRepository.existsByLicenseNumber(licenseNumber)) {
             throw new IllegalArgumentException("License number already registered");
         }
+        DoctorSpecialization.validate(request.specialization().trim());
 
         User user = new User();
         user.setFullName(request.fullName().trim());
